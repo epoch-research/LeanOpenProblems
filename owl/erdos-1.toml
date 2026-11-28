@@ -36,3 +36,7 @@ purpose = "benchmarks-on-owl"
 
 [limits]
 max_groups = 1                         # one group (two sandboxes) per sample
+
+# 32 GiB, for a cut of days: Inspect holds a sample's whole transcript in memory and writes it at once at its end
+[runner]
+instance_type = "r7i.xlarge"
