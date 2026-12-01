@@ -1,13 +1,14 @@
 # owl run owl/erdos-1.toml --model anthropic/claude-haiku-5-5 --hard-cost-limit-usd 1
 # configs/bloom68.yaml's task and affordances (the deep agent, the arXiv corpus), cut to one sample of the 68,
-# Erdos1.erdos_1, and 20 minutes. The sample ends at that limit, or at the task's own when the model has
-# stopped calling tools for 100 turns, and its Submission/ is then scored, so the Comparator runs whatever
-# the model did.
+# Erdos1.erdos_1, and 20 minutes. The sample ends at that limit, at Hawk's 300 USD of model calls (Inspect's
+# --cost-limit, at the model's price owl gives Inspect, as erdos.toml), or at the task's own when the model
+# has stopped calling tools for 100 turns, and its Submission/ is then scored, so the Comparator runs
+# whatever the model did. `-- --cost-limit 0.05` tries the cost limit on a cheap model; `owl run
+# --hard-cost-limit-usd` bounds the whole run.
 #
 # Where it departs from the team's run on Hawk:
 #   --model anthropic/…     the team's `epoch/…` models need the benchmarks package
-#   --working-limit 1200    259200 on Hawk, with --cost-limit 300; `owl run --hard-cost-limit-usd` bounds
-#                           the spend. Not --time-limit, from which Inspect gives the scorer half: the
+#   --working-limit 1200    259200 on Hawk. Not --time-limit, from which Inspect gives the scorer half: the
 #                           Comparator's first build on a fresh sandbox took longer than 600 s
 #   --checkpoint time:8m    every 6 hours on Hawk; a run this short would otherwise never checkpoint
 #   --retry-on-error 0      --retry-on-error 16 and 10 retry attempts on Hawk: a test is not run again
@@ -23,6 +24,7 @@ args = [
   "-T", "literature=true",
   "--sample-id", "Erdos1.erdos_1",
   "--working-limit", "1200",
+  "--cost-limit", "300",
   "--checkpoint", "time:8m",
   "--continue-on-fail",
   "--retry-on-error", "0",
