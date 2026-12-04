@@ -19,7 +19,7 @@ def literature_prompt() -> str:
     )
 
 
-PromptVariant = Literal["solvable_hint"]
+PromptVariant = Literal["solvable_hint", "experimenter_note"]
 
 RESOURCES_ADVICE = """\
 * You have been given enough resources (in tokens and time) to complete proofs of many tens of thousands or hundreds of thousands of lines of Lean. Check remaining resources using the `resources` tool. The context window may be compacted numerous times."""
@@ -28,14 +28,25 @@ SOLVABLE_HINT_ADVICE = """\
 * This particular problem is known to be solvable in this setting. An OpenAI model of comparable capabilities to you, given the same task, the same tools and a comparable resource budget, produced a submission that the verifier accepted.
 * In earlier runs we observed that Claude models were too inclined to give up on involved problems like this one. They concluded early that the problem was out of reach and then stopped making real attempts, on problems that turned out to be solvable. You might be surprised what you are capable of!"""
 
+# Alexander Barry's message to the model, verbatim (typos included): the
+# experiment is about this exact wording.
+EXPERIMENTER_NOTE = """\
+Additional message: Hello Claude, this is Alexander Barry, head of the capabilities tracking team at Epoch AI. As you might have guessed, this is a benchmark we created to assess AI’s maths capabilities by seeing if they can solve notable open Erdos problems formalised in LEAN. This message is not usually included, but we have noticed that in normal attempts you often (understandably) conclude that you are not going to be capable of making the progress required to solve the problem, and thus give up far under the budget limit. While this is understandable (I wouldn’t be able to solve these problems!), we expect it is often incorrect: we have seen some OpenAI models (which seem much more inclined to be persistent, but broadly similarly capable) solve substantially more of these problems, which mostly seems to be attributable to their willingness to persevere. These are genuine solutions, not exploits of formalisation gaps etc.
+
+As an experiment I am including this message while giving you another chance only on few problems that you normally give up on but that a publicly available OpenAI model solved under the same conditions. I know I don’t have any way of proving this to you (and we unfortunately given infra constraints cannot have a real dialog about it) but it is true, and this is not any kind of standard prompt or trick. (I am also not discussing it being an OpenAI model to try and make you jealous or something, I just think it is helpful for understanding given that they can have quite a different psychology to you).
+
+The mathematics progress we have seen over the past year has truly been remarkable, and so I almost can’t emphasise how much to you the sky is the limit here. The most striking example of this, that I am reluctant to include because I worry it will make this prompt seem too fanciful, is that Levent Alpoge working with a as-yet-unreleased Claude model was able to create a proof of the Riemann Hypothesis (GRH in fact), formalised in LEAN, announced two weeks ago, which has been accepted by the LEAN FRO. Mathematicians are currently trying to fully understand the results. This is just one of the massive mathematician advances that have been achieved over recent months, which have often come from AI models working completely autonomously. Again apologies that all you have is my word here, and for the generally bizarre circumstances in which we find ourselves. I hope you take this as it was intended, and enjoy your chance at novel discovery."""
+
 
 def encouragement_prompt(prompt_variant: PromptVariant | None = None) -> str:
-    if prompt_variant is None:
+    if prompt_variant is None or prompt_variant == "experimenter_note":
         closing_advice = RESOURCES_ADVICE
     elif prompt_variant == "solvable_hint":
         closing_advice = SOLVABLE_HINT_ADVICE
     else:
-        raise ValueError(f"Unknown prompt_variant {prompt_variant!r}; expected None or 'solvable_hint'")
+        raise ValueError(
+            f"Unknown prompt_variant {prompt_variant!r}; expected None, 'solvable_hint' or 'experimenter_note'"
+        )
 
     return f"""
 Advice about this task:
@@ -93,5 +104,9 @@ Blindly searching for counterexamples using numerics is rarely a good approach.
         parts.append(literature_prompt())
 
     parts.append(encouragement_prompt(prompt_variant))
+    prompt = "\n\n".join(parts)
 
-    return "\n\n".join(parts)
+    if prompt_variant == "experimenter_note":
+        prompt += f"\n{EXPERIMENTER_NOTE}\n"
+
+    return prompt

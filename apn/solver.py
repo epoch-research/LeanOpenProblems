@@ -173,8 +173,8 @@ def lean_prover(
         util_module: The dataset pin's FC util module
             (``apn.dataset.fc_profile(...).util_module``), named in the prompt's
             import-integrity rule.
-        prompt_variant: Opt-in variant of the prompt's advice section; ``None``
-            is the standard prompt.
+        prompt_variant: Opt-in variant of the prompt (see
+            ``apn.prompts.PromptVariant``); ``None`` is the standard prompt.
     """
 
     async def solve(state: TaskState, generate: Generate) -> TaskState:
