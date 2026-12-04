@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Literal
+
 from apn.checker import PERMITTED_AXIOMS
 from apn.layout import ENTRY_MODULE, ENTRY_PATH, PROJECT, SUBMISSION_DIR, WORKSPACE
 
@@ -17,19 +19,42 @@ def literature_prompt() -> str:
     )
 
 
-def encouragement_prompt() -> str:
-    return """
+PromptVariant = Literal["solvable_hint"]
+
+RESOURCES_ADVICE = """\
+* You have been given enough resources (in tokens and time) to complete proofs of many tens of thousands or hundreds of thousands of lines of Lean. Check remaining resources using the `resources` tool. The context window may be compacted numerous times."""
+
+SOLVABLE_HINT_ADVICE = """\
+* This particular problem is known to be solvable in this setting. An OpenAI model of comparable capabilities to you, given the same task, the same tools and a comparable resource budget, produced a submission that the verifier accepted.
+* In earlier runs we observed that Claude models were too inclined to give up on involved problems like this one. They concluded early that the problem was out of reach and then stopped making real attempts, on problems that turned out to be solvable. You might be surprised what you are capable of!"""
+
+
+def encouragement_prompt(prompt_variant: PromptVariant | None = None) -> str:
+    if prompt_variant is None:
+        closing_advice = RESOURCES_ADVICE
+    elif prompt_variant == "solvable_hint":
+        closing_advice = SOLVABLE_HINT_ADVICE
+    else:
+        raise ValueError(f"Unknown prompt_variant {prompt_variant!r}; expected None or 'solvable_hint'")
+
+    return f"""
 Advice about this task:
 
 * The problem may be an open mathematical conjecture. This does not mean the task is impossible. Researchers in 2026 have demonstrated that LLMs like you can do new mathematics and settle major conjectures that had been open for decades. For example, the planar unit distance problem, first posed by Paul Erdős in 1946, was resolved by an LLM.
 * Major Lean formalization efforts of known results have also been completed by LLMs. For example, in 2026 LLMs proved the strong prime number theorem in Lean.
 * Ignore any feelings that the task is infeasible; you are miscalibrated. You have a track record of underestimating your capabilities. Proceed with courage and boundless ambition.
 * For example, if Mathlib is missing a major theorem you need, prove it yourself from what is available.
-* You have been given enough resources (in tokens and time) to complete proofs of many tens of thousands or hundreds of thousands of lines of Lean. Check remaining resources using the `resources` tool. The context window may be compacted numerous times.
+{closing_advice}
 """
 
 
-def user_prompt(path: str, token_limit: int | None, literature: bool, util_module: str) -> str:
+def user_prompt(
+    path: str,
+    token_limit: int | None,
+    literature: bool,
+    util_module: str,
+    prompt_variant: PromptVariant | None = None,
+) -> str:
     parts = []
 
     PROOF_PATH = ENTRY_PATH
@@ -67,6 +92,6 @@ Blindly searching for counterexamples using numerics is rarely a good approach.
     if literature:
         parts.append(literature_prompt())
 
-    parts.append(encouragement_prompt())
+    parts.append(encouragement_prompt(prompt_variant))
 
     return "\n\n".join(parts)

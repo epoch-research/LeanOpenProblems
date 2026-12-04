@@ -25,6 +25,7 @@ from apn.dataset import (
     personal_corresp_dataset,
     oeis_dataset,
 )
+from apn.prompts import PromptVariant
 from apn.scorer import proof_scorer
 
 SANDBOX_FILES_DIR = Path(tempfile.gettempdir()) / "leanopenproblems_sandbox"
@@ -308,6 +309,7 @@ def apn_erdos(
     literature: bool = False,
     agent_type: AgentType = "react",
     sandbox_backend: SandboxBackend | None = None,
+    prompt_variant: PromptVariant | None = None,
 ) -> Task:
     """The Bloom statement selection of Erdős problems."""
     name_list = load_subset(ERDOS_DIR, subset) if subset is not None else None
@@ -319,6 +321,7 @@ def apn_erdos(
             literature=literature,
             agent_type=agent_type,
             util_module=fc_profile(pin).util_module,
+            prompt_variant=prompt_variant,
         ),
         scorer=proof_scorer(SandboxComparator()),
         sandbox=get_sandbox_config(pin, literature, sandbox_backend),

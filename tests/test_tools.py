@@ -7,7 +7,7 @@ from inspect_ai.util import ExecResult
 
 import apn.tools as tools_mod
 from apn.layout import ENTRY_PATH
-from apn.prompts import user_prompt
+from apn.prompts import RESOURCES_ADVICE, SOLVABLE_HINT_ADVICE, user_prompt
 from apn.tools import bash
 
 # The solver passes the absolute entry-module path (Submission/Spec.lean).
@@ -104,6 +104,31 @@ def test_user_prompt_literature_note_gated() -> None:
     # agent (whose image has no /corpus) is never told about a corpus it lacks.
     assert "/corpus" not in user_prompt(PROOF_PATH, token_limit=None, literature=False, util_module=UTIL_MODULE)
     assert "/corpus" in user_prompt(PROOF_PATH, token_limit=None, literature=True, util_module=UTIL_MODULE)
+
+
+def test_user_prompt_solvable_hint_variant_replaces_resources_advice() -> None:
+    standard = user_prompt(PROOF_PATH, token_limit=None, literature=True, util_module=UTIL_MODULE)
+    variant = user_prompt(
+        PROOF_PATH,
+        token_limit=None,
+        literature=True,
+        util_module=UTIL_MODULE,
+        prompt_variant="solvable_hint",
+    )
+    assert standard.endswith(RESOURCES_ADVICE + "\n")
+    assert variant.endswith(SOLVABLE_HINT_ADVICE + "\n")
+    assert variant.removesuffix(SOLVABLE_HINT_ADVICE + "\n") == standard.removesuffix(RESOURCES_ADVICE + "\n")
+
+
+def test_user_prompt_rejects_unknown_variant() -> None:
+    with pytest.raises(ValueError, match="Unknown prompt_variant 'typo'"):
+        user_prompt(
+            PROOF_PATH,
+            token_limit=None,
+            literature=False,
+            util_module=UTIL_MODULE,
+            prompt_variant="typo",  # type: ignore[arg-type]
+        )
 
 
 def _exec_result(returncode: int, stdout: str = "", stderr: str = "") -> ExecResult[str]:

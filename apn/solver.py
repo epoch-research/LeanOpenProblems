@@ -28,7 +28,7 @@ from inspect_boltons.tools import resources
 from apn.checker import Claim
 from apn.layout import ENTRY_PATH
 from apn.limits import continue_unless_looping
-from apn.prompts import user_prompt
+from apn.prompts import PromptVariant, user_prompt
 from apn.scorer import CLAIM_STORE_KEY
 from apn.tools import bash
 
@@ -163,6 +163,7 @@ def lean_prover(
     gated: bool,
     literature: bool,
     util_module: str,
+    prompt_variant: PromptVariant | None = None,
 ) -> Solver:
     """
     Args:
@@ -172,6 +173,8 @@ def lean_prover(
         util_module: The dataset pin's FC util module
             (``apn.dataset.fc_profile(...).util_module``), named in the prompt's
             import-integrity rule.
+        prompt_variant: Opt-in variant of the prompt's advice section; ``None``
+            is the standard prompt.
     """
 
     async def solve(state: TaskState, generate: Generate) -> TaskState:
@@ -217,7 +220,9 @@ def lean_prover(
         )
         state.messages = [
             ChatMessageUser(
-                content=user_prompt(ENTRY_PATH, state.token_limit, literature, util_module),
+                content=user_prompt(
+                    ENTRY_PATH, state.token_limit, literature, util_module, prompt_variant
+                ),
                 source="input",
             )
         ]
