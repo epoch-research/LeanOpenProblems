@@ -1,0 +1,40 @@
+# owl run owl/erdos-swarm-2.toml --model anthropic/claude-haiku-5-5 --hard-cost-limit 3 --project NAME
+# configs/erdos74-swarm4.yaml's shape, cut to a swarm of two members on one sample, Erdos1.erdos_1: each
+# member a deep agent with its own sandbox and its own Comparator (four sandboxes, none called `default`),
+# sharing notes through inspect_swarm's shared_memory channel, the swarm's budget split equally between them.
+# The swarm's cost cap is derived from the sample's --cost-limit, which owl prices for Inspect with its own
+# price of the model.
+#
+# Where it departs from the team's run on Hawk:
+#   --model anthropic/…     the team's `epoch/…` models need the benchmarks package
+#   --cost-limit 0.06       400 on Hawk; a test of a few minutes
+#   --time-limit 2400       86400 on Hawk (a swarm uses --time-limit, not --working-limit); the scorer's
+#                           Comparator builds take up to 15 minutes in a fresh sandbox
+#   no --checkpoint         inspect_swarm refuses a sample with checkpointing on, as on Hawk
+#   --retry-attempts 0      a test is not run again
+benchmark = "erdos"
+name = "erdos-swarm-2"
+task = "apn/apn_erdos"
+args = [
+  "-T", "subset=bloom_selection",
+  "-T", "agent_type=deep",
+  "-T", "literature=true",
+  "-T", "swarm_size=2",
+  "--sample-id", "Erdos1.erdos_1",
+  "--time-limit", "2400",
+  "--cost-limit", "0.06",
+  "--continue-on-fail",
+  "--retry-on-error", "0",
+  "--retry-attempts", "0",
+  "--max-retries", "7",
+]
+
+[tags]
+sample = "Erdos1.erdos_1"
+purpose = "swarms-on-owl"
+
+[limits]
+max_groups = 1                         # one group (four sandboxes) per sample
+
+[runner]
+instance_type = "r7i.xlarge"
