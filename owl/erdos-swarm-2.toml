@@ -8,8 +8,10 @@
 # Where it departs from the team's run on Hawk:
 #   --model anthropic/…     the team's `epoch/…` models need the benchmarks package
 #   --cost-limit 0.06       400 on Hawk; a test of a few minutes
-#   --time-limit 2400       86400 on Hawk (a swarm uses --time-limit, not --working-limit); the scorer's
-#                           Comparator builds take up to 15 minutes in a fresh sandbox
+#   --time-limit 7200       86400 on Hawk (a swarm uses --time-limit, not --working-limit). Inspect gives the
+#                           scorer half of it, which checks each member's sandbox in turn, a Comparator build
+#                           of up to 15 minutes each in a fresh sandbox: at 2400 the scorer's 1200 s ran out
+#                           (owl dev, run 01a241ea-15cc-776d-8c1e-e53e10de3a0e, 2026-12-04)
 #   no --checkpoint         inspect_swarm refuses a sample with checkpointing on, as on Hawk
 #   --retry-attempts 0      a test is not run again
 benchmark = "erdos"
@@ -21,7 +23,7 @@ args = [
   "-T", "literature=true",
   "-T", "swarm_size=2",
   "--sample-id", "Erdos1.erdos_1",
-  "--time-limit", "2400",
+  "--time-limit", "7200",
   "--cost-limit", "0.06",
   "--continue-on-fail",
   "--retry-on-error", "0",
