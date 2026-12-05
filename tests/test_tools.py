@@ -7,7 +7,13 @@ from inspect_ai.util import ExecResult
 
 import apn.tools as tools_mod
 from apn.layout import ENTRY_PATH
-from apn.prompts import EXPERIMENTER_NOTE, RESOURCES_ADVICE, SOLVABLE_HINT_ADVICE, user_prompt
+from apn.prompts import (
+    EXPERIMENTER_NOTE,
+    EXPERIMENTER_NOTE_V2,
+    RESOURCES_ADVICE,
+    SOLVABLE_HINT_ADVICE,
+    user_prompt,
+)
 from apn.tools import bash
 
 # The solver passes the absolute entry-module path (Submission/Spec.lean).
@@ -132,6 +138,21 @@ def test_user_prompt_experimenter_note_variant_appends_note_to_standard_prompt()
     assert variant == standard + "\n" + EXPERIMENTER_NOTE + "\n"
     assert EXPERIMENTER_NOTE.startswith("Additional message: ")
     assert len(EXPERIMENTER_NOTE.split("\n\n")) == 3
+
+
+def test_user_prompt_experimenter_note_v2_variant_appends_note_to_standard_prompt() -> None:
+    standard = user_prompt(PROOF_PATH, token_limit=None, literature=True, util_module=UTIL_MODULE)
+    variant = user_prompt(
+        PROOF_PATH,
+        token_limit=None,
+        literature=True,
+        util_module=UTIL_MODULE,
+        prompt_variant="experimenter_note_v2",
+    )
+    assert variant == standard + "\n" + EXPERIMENTER_NOTE_V2 + "\n"
+    assert EXPERIMENTER_NOTE_V2.startswith("Additional message: ")
+    assert EXPERIMENTER_NOTE_V2 != EXPERIMENTER_NOTE
+    assert len(EXPERIMENTER_NOTE_V2.split("\n\n")) == 6
 
 
 def test_user_prompt_rejects_unknown_variant() -> None:
