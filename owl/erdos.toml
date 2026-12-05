@@ -16,6 +16,8 @@
 #   --working-limit        not --time-limit, from which Inspect gives the scorer half (erdos-1.toml)
 #   [runner] r7i.4xlarge   128 GiB where Hawk's pod has 200: the largest r7i that still hibernates, so that a
 #                          paused run keeps its samples; Inspect runs 40 at once (the suite's max_connections)
+#   [runner] disk_gb 160   for the samples' checkpoints: owl refuses a disk too small for 68 samples
+#                          checkpointed over 72 hours (about 153 GiB by its estimate), and its default is 20
 # What the run does when something errors is Hawk's: the other samples go on (Hawk's runner sets
 # continue_on_fail), an errored sample is run again up to 16 times (the config's retry_on_error), a model call
 # is tried 7 times (its max_retries), and a failed task is run again 10 times for its errored samples: the
@@ -42,3 +44,4 @@ purpose = "benchmarks-on-owl"
 
 [runner]
 instance_type = "r7i.4xlarge"
+disk_gb = 160
