@@ -7,7 +7,8 @@ license-files = ["LICENSE"]
 requires-python = ">=3.13,<3.14"
 dependencies = [
     "inspect-boltons @ git+https://github.com/tadamcz/inspect_boltons@35b794e845f1748947a4f18efdfcb31dd0cf746a",
-    "inspect-swarm>=0.2.1,<0.3.0",
+    # 0.4.0 is the newest that runs on the pinned inspect-ai (0.3.288): 0.4.1 needs 0.3.290.
+    "inspect-swarm>=0.4.0,<0.4.1",
 ]
 
 [build-system]

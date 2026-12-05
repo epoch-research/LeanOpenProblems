@@ -34,6 +34,7 @@ from inspect_ai.scorer import CORRECT, INCORRECT, Score, Target
 from inspect_ai.solver import TaskState
 from inspect_ai.util import ExecResult, OutputLimitExceededError, tool_state_scope
 from inspect_ai.util._store import Store
+from inspect_swarm import FinalRecord, MemberResult, SwarmResultRecord
 
 import apn.checker as checker_mod
 import apn.scorer as scorer_mod
@@ -55,7 +56,6 @@ from apn.checker import (
 from apn.scorer import (
     CLAIM_STORE_KEY,
     SWARM_LEDGER_KEY,
-    SWARM_RESULT_KEY,
     claim_store_key,
     proof_scorer,
 )
@@ -770,18 +770,25 @@ def _swarm_fixture(
         with tool_state_scope(name):
             store.set(claim_store_key(), claim)
     state = _state(store)
-    state.store.set(
-        SWARM_RESULT_KEY,
-        {
-            "members": [
-                {
-                    "name": name,
-                    "sandbox": name,
-                    "status": "submitted" if name == "prover-2" else "stopped",
-                }
-                for name in tars
-            ]
-        },
+    record = SwarmResultRecord(
+        members=[
+            MemberResult(
+                name=name,
+                role=None,
+                state="ended",
+                status="submitted" if name == "prover-2" else "stopped",
+                submitted=name == "prover-2",
+                time=1.0,
+                sandbox=name,
+            )
+            for name in tars
+        ],
+        final=FinalRecord(
+            mode="first", member="prover-2", reason=None, provisional=False
+        ),
+    )
+    monkeypatch.setattr(
+        scorer_mod, "swarm_result", lambda s: record if s is state else None
     )
     state.store.set(SWARM_LEDGER_KEY, {"stop_reason": "submitted", "ended_by": None})
     sandboxes = {name: FakeSandbox(tar) for name, tar in tars.items()}

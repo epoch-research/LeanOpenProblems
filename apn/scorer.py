@@ -21,6 +21,7 @@ from inspect_ai.util import (
     store,
     tool_state_scope,
 )
+from inspect_swarm import swarm_result
 
 from apn.checker import Claim, ProofChecker, current_member
 from apn.filetree import build_tree_from_tar, read_submission_tar
@@ -30,7 +31,6 @@ logger = logging.getLogger(__name__)
 # Where the submit tool records the agent's declared claim (see apn.solver).
 CLAIM_STORE_KEY = "submission_claim"
 
-SWARM_RESULT_KEY = "inspect_swarm:result"
 SWARM_LEDGER_KEY = "inspect_swarm:ledger"
 
 
@@ -63,17 +63,20 @@ def proof_scorer(checker: ProofChecker, swarm: bool = False) -> Scorer:
 
 
 async def _score_swarm(state: TaskState, checker: ProofChecker) -> Score:
-    record = state.store.get(SWARM_RESULT_KEY)
+    record = swarm_result(state)
+    if record is None:
+        raise RuntimeError("The swarm left no result record to score.")
     scores: dict[str, Score] = {}
     rows: list[list[str]] = []
-    for m in record["members"]:
-        name = m["name"]
+    for m in record.members:
+        name = m.name
+        assert m.sandbox is not None, f"swarm member {name} has no sandbox of its own"
         with tool_state_scope(name):
             recorded = store().get(claim_store_key())
             scores[name] = await _score_sandbox(
                 state,
                 checker,
-                sandbox(m["sandbox"]),
+                sandbox(m.sandbox),
                 f"submission_contents_{name}",
             )
         score = scores[name]
@@ -88,7 +91,7 @@ async def _score_swarm(state: TaskState, checker: ProofChecker) -> Score:
             "",
         )
         result = "CORRECT" if score.value == CORRECT else "INCORRECT"
-        rows.append([name, m["status"], result, claim, score.metadata["stage"], check])
+        rows.append([name, str(m.status), result, claim, score.metadata["stage"], check])
     passed = [name for name, s in scores.items() if s.value == CORRECT]
     return Score(
         value=CORRECT if passed else INCORRECT,
