@@ -46,3 +46,6 @@ max_groups = 1                         # one swarm (64 sandboxes) at a time
 
 [runner]
 instance_type = "r7i.2xlarge"
+# The runner's disk filled at 0.6-0.9 GiB an hour under a 32-member swarm on prod (2026-12-05): 72 hours
+# take about 65 GiB more than the 16 GiB a default runner has free.
+disk_gb = 160
