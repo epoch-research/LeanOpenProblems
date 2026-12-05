@@ -36,10 +36,11 @@ apn = "apn._registry"
 # branch's head.
 epoch = ["benchmarks"]
 dev = [
-    # The oldest SDKs the locked inspect-ai (0.3.285) accepts when it creates a model.
+    # The oldest SDKs the locked inspect-ai (0.3.288) accepts when it creates a model.
     "anthropic>=2.0.0",
     "hawk[cli]",
-    "inspect-ai>=0.3.283",
+    # Its version is the override's, below.
+    "inspect-ai",
     "mypy>=2.1.0",
     "openai>=3.4.0",
     "pytest>=8.0",
@@ -51,8 +52,10 @@ dev = [
 [tool.uv]
 # Force inspect-ai to come from PyPI rather than hawk's [tool.uv.sources]. benchmarks/models pins the
 # inspect-ai of Hawk's runner (0.3.273) and the SDKs it takes, older than inspect-swarm needs: they are
-# overridden too, so `epoch` runs on this repository's inspect-ai and SDKs.
-override-dependencies = ["inspect-ai", "anthropic>=2.0.0", "openai>=3.4.0"]
+# overridden too, so `epoch` runs on this repository's inspect-ai and SDKs. inspect-ai is exactly 0.3.288:
+# before it, every checkpoint backed up each sample's whole transcript database again, which filled a
+# runner's disk (https://github.com/UKGovernmentBEIS/inspect_ai/issues/5968).
+override-dependencies = ["inspect-ai==0.3.288", "anthropic>=2.0.0", "openai>=3.4.0"]
 
 [tool.uv.sources]
 benchmarks = { git = "https://github.com/epoch-research/benchmarks", branch = "owl" }
