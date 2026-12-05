@@ -1,0 +1,32 @@
+# owl run owl/erdos-swarm-4.toml --model openai/gpt-6.2-astra --hard-cost-limit N --project NAME -- --sample-id ID
+# The team's 4-member swarm arm on Hawk (LeanOpenProblems-private, branch bloom68-inference-scaling,
+# configs/bloom68-scaling-predep-sw4/): erdos-swarm-32.toml's swarm cut to 4 members at 300 USD each, 1,200 USD
+# a swarm. Hawk ran it as 8 epochs of each problem (`epochs: 8`); here a run is one swarm unless `--epochs`
+# says more after `--`. Where it departs from Hawk's: as erdos-swarm-32.toml.
+benchmark = "erdos"
+name = "erdos-swarm-4"
+task = "apn/apn_erdos"
+args = [
+  "-T", "subset=bloom_selection",
+  "-T", "agent_type=deep",
+  "-T", "literature=true",
+  "-T", "swarm_size=4",
+  "--time-limit", "259200",
+  "--cost-limit", "1200",
+  "--reasoning-effort", "max",
+  "--max-connections", "64",
+  "--continue-on-fail",
+  "--retry-on-error", "0",
+  "--retry-attempts", "10",
+  "--max-retries", "485",
+]
+
+[tags]
+purpose = "swarms-on-owl"
+arm = "flat-4"
+
+[limits]
+max_groups = 1                         # one swarm (8 sandboxes) at a time
+
+[runner]
+instance_type = "r7i.xlarge"

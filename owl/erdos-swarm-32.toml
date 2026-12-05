@@ -1,0 +1,48 @@
+# owl run owl/erdos-swarm-32.toml --model openai/gpt-6.2-astra --hard-cost-limit N --project NAME -- --sample-id ID
+# The team's flat 32-member swarm arm on Hawk (LeanOpenProblems-private, branch bloom68-inference-scaling,
+# configs/bloom68-scaling-predep/swarm/b68p-sw32-e<N>.yaml): one problem of Thomas Bloom's selection per run,
+# 32 deep agents with the arXiv corpus, each with its own sandbox and its own Comparator, sharing notes through
+# inspect_swarm's shared_memory channel, the swarm's 9,600 USD split equally between them, for up to 72 hours.
+# A spike's cut goes after `--` (Inspect takes an option's last value): `--sample-id Erdos74.erdos_74
+# --time-limit 3600 --cost-limit 600 --retry-attempts 0`.
+#
+# No internet of any kind, as on Hawk: the corpus (`literature=true`) is 475,000 papers inside the agent's
+# image, the sandboxes and the runner are offline, the task gives the model no hosted tool (the deep agent's
+# web_search is off by default), and owl's gateway refuses any provider-executed tool in an offline run.
+#
+# Where it departs from the team's run on Hawk:
+#   inspect-swarm 0.4.0    0.2.1 on Hawk; the same solver calls, and the swarm's messages are logged as
+#                          Inspect's communication events
+#   the final score        checks every member's sandbox at once, where Hawk's checked them in turn
+#   --cost-limit 9600      as Hawk's, priced by owl at the model's base rates (Inspect has no higher rate
+#                          above 272,000 input tokens); the run's hard cost limit counts every call in full
+#   --retry-on-error 0     none on Hawk: an errored swarm is not run again within the task
+#   no --checkpoint        inspect_swarm refuses a sample with checkpointing on, as on Hawk
+#   [runner] r7i.2xlarge   64 GiB, where Hawk's runner has 200 GiB for one swarm
+benchmark = "erdos"
+name = "erdos-swarm-32"
+task = "apn/apn_erdos"
+args = [
+  "-T", "subset=bloom_selection",
+  "-T", "agent_type=deep",
+  "-T", "literature=true",
+  "-T", "swarm_size=32",
+  "--time-limit", "259200",
+  "--cost-limit", "9600",
+  "--reasoning-effort", "max",
+  "--max-connections", "64",
+  "--continue-on-fail",
+  "--retry-on-error", "0",
+  "--retry-attempts", "10",
+  "--max-retries", "485",
+]
+
+[tags]
+purpose = "swarms-on-owl"
+arm = "flat-32"
+
+[limits]
+max_groups = 1                         # one swarm (64 sandboxes) at a time
+
+[runner]
+instance_type = "r7i.2xlarge"
