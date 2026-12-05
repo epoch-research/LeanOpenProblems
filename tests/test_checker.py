@@ -28,6 +28,7 @@ from pathlib import Path, PurePosixPath
 from types import SimpleNamespace
 from typing import cast
 
+import anyio
 import pytest
 from inspect_ai.model import ModelName
 from inspect_ai.scorer import CORRECT, INCORRECT, Score, Target
@@ -829,6 +830,37 @@ async def test_swarm_final_score_checks_every_member_sandbox(
     assert {"submission_contents_prover-1", "submission_contents_prover-3"} <= set(
         state.metadata
     )
+
+
+class BarrierChecker(TarChecker):
+    """Answers only once every member's check has started."""
+
+    def __init__(self, passing: bytes, members: int) -> None:
+        super().__init__(passing)
+        self._members = members
+        self._all_started = anyio.Event()
+
+    async def check(
+        self, spec: str, submission_tar: bytes, decl: str, claim: str
+    ) -> CheckOutcome:
+        self.calls.append((submission_tar, claim))
+        if len(self.calls) == self._members:
+            self._all_started.set()
+        await self._all_started.wait()
+        return await super().check(spec, submission_tar, decl, claim)
+
+
+async def test_swarm_final_score_checks_the_members_at_once(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    state, tars, _ = _swarm_fixture(monkeypatch)
+    checker = BarrierChecker(passing=tars["prover-2"], members=len(tars))
+    with anyio.fail_after(5):
+        score = await proof_scorer(checker, swarm=True)(state, Target(""))
+    assert score is not None
+    assert score.value == CORRECT
+    assert score.metadata is not None
+    assert score.metadata["passed"] == ["prover-2"]
 
 
 async def test_swarm_final_score_incorrect_when_no_member_passes(

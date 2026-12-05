@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+import anyio
 from inspect_ai.scorer import (
     CORRECT,
     INCORRECT,
@@ -67,18 +68,29 @@ async def _score_swarm(state: TaskState, checker: ProofChecker) -> Score:
     if record is None:
         raise RuntimeError("The swarm left no result record to score.")
     scores: dict[str, Score] = {}
-    rows: list[list[str]] = []
-    for m in record.members:
-        name = m.name
-        assert m.sandbox is not None, f"swarm member {name} has no sandbox of its own"
+
+    async def score_member(name: str, member_sandbox: str) -> None:
         with tool_state_scope(name):
-            recorded = store().get(claim_store_key())
             scores[name] = await _score_sandbox(
                 state,
                 checker,
-                sandbox(m.sandbox),
+                sandbox(member_sandbox),
                 f"submission_contents_{name}",
             )
+
+    # Each member's Comparator runs in its own sandbox, so the checks run at once: one after another,
+    # a large swarm's checks outlast the scorer's time (on owl, a first check in a fresh sandbox takes
+    # about 15 minutes, its image read from disk as it goes).
+    async with anyio.create_task_group() as checks:
+        for m in record.members:
+            assert m.sandbox is not None, f"swarm member {m.name} has no sandbox of its own"
+            checks.start_soon(score_member, m.name, m.sandbox)
+
+    rows: list[list[str]] = []
+    for m in record.members:
+        name = m.name
+        with tool_state_scope(name):
+            recorded = store().get(claim_store_key())
         score = scores[name]
         assert score.metadata is not None and score.explanation is not None
         claim = (
