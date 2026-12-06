@@ -43,3 +43,20 @@ def test_hawk_default_carries_values_only_settings(
     for name in ("default", "comparator"):
         assert "ephemeral-storage" in services[name]["resources"]["requests"]
     assert services["comparator"]["runtimeClassName"] == "CLUSTER_DEFAULT"
+
+
+def test_erdos_swarm_takes_each_sandbox_kind_memory(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """owl sizes each sandbox's machine from its compose `mem_limit`."""
+    monkeypatch.delenv("HAWK_JOB_ID", raising=False)
+    task = apn.task.apn_erdos(
+        swarm_size=2, agent_memory_gib=31, comparator_memory_gib=7
+    )
+    services = yaml.safe_load(Path(task.sandbox.config).read_text())["services"]
+    assert {name: service["mem_limit"] for name, service in services.items()} == {
+        "prover-1": "31g",
+        "comparator-prover-1": "7g",
+        "prover-2": "31g",
+        "comparator-prover-2": "7g",
+    }

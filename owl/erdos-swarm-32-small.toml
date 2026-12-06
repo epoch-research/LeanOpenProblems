@@ -1,0 +1,40 @@
+# owl run owl/erdos-swarm-32-small.toml --model openai/gpt-6.2-astra --hard-cost-limit N --project NAME -- --sample-id ID
+# erdos-swarm-32.toml on smaller sandboxes: each prover on an m7i.2xlarge (8 vCPU, 32 GiB) and each Comparator
+# on an m7i.large (2 vCPU, 8 GiB), about 16 USD an hour of machines per swarm in us-west-2 where the 32 GiB
+# limits of erdos-swarm-32.toml take an m7i.4xlarge each, about 52 USD. Everything else, and where it
+# departs from the team's run on Hawk, is as erdos-swarm-32.toml says.
+#
+# owl sizes a sandbox's machine from its compose `mem_limit` and refuses a limit above the machine's memory
+# less the 1 GiB it keeps for the instance, so the limits are lowered to fit: 31 GiB for a prover (32 GiB on
+# Hawk; on Hawk's 2,176 swarm provers the median peak was 4.3 GiB, the 95th percentile 30.8) and 7 GiB for a
+# Comparator (32 GiB on Hawk; median peak 0.5 GiB, 95th percentile 0.9, at most 18.9).
+benchmark = "erdos"
+name = "erdos-swarm-32"
+task = "apn/apn_erdos"
+args = [
+  "-T", "subset=bloom_selection",
+  "-T", "agent_type=deep",
+  "-T", "literature=true",
+  "-T", "swarm_size=32",
+  "-T", "agent_memory_gib=31",
+  "-T", "comparator_memory_gib=7",
+  "--time-limit", "259200",
+  "--cost-limit", "9600",
+  "--reasoning-effort", "max",
+  "--max-connections", "64",
+  "--continue-on-fail",
+  "--retry-on-error", "0",
+  "--retry-attempts", "10",
+  "--max-retries", "485",
+]
+
+[tags]
+purpose = "swarms-on-owl"
+arm = "flat-32"
+
+[limits]
+max_groups = 1                         # one swarm (64 sandboxes) at a time
+
+[runner]
+instance_type = "r7i.2xlarge"
+disk_gb = 160

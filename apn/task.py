@@ -3,6 +3,7 @@ from __future__ import annotations
 import os
 import re
 import tempfile
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal, Sequence
 
@@ -70,6 +71,15 @@ def resolve_sandbox_backend(backend: SandboxBackend | None) -> SandboxBackend:
 AGENT_MEMORY_GIB = 32
 COMPARATOR_MEMORY_GIB = 32
 
+
+@dataclass(frozen=True)
+class SandboxMemory:
+    """Each sandbox's memory limit. owl sizes a sandbox's machine from it (the
+    smallest m7i with 1 GiB to spare), so a run on smaller machines lowers it."""
+
+    agent_gib: int = AGENT_MEMORY_GIB
+    comparator_gib: int = COMPARATOR_MEMORY_GIB
+
 # Both backends' long-lived main process, wrapped in a reaping PID 1. A bare
 # `tail -f /dev/null` never calls wait(), so every process a sandbox exec
 # orphans is reparented to PID 1 and stays a zombie holding its process slot
@@ -121,6 +131,7 @@ def get_compose_file_content(
     fc_commit: str,
     literature: bool = False,
     members: Sequence[str] | None = None,
+    memory: SandboxMemory = SandboxMemory(),
 ) -> str:
     """The docker-backend sandbox config (local runs, CI tests).
 
@@ -141,7 +152,7 @@ def get_compose_file_content(
             "build": _build_section(agent_kind, fc_commit),
             "init": True,
             "entrypoint": list(SANDBOX_COMMAND),
-            "mem_limit": f"{AGENT_MEMORY_GIB}g",
+            "mem_limit": f"{memory.agent_gib}g",
             "network_mode": "none",
         }
         services[comparator] = {
@@ -149,7 +160,7 @@ def get_compose_file_content(
             "build": _build_section("comparator", fc_commit),
             "init": True,
             "entrypoint": list(SANDBOX_COMMAND),
-            "mem_limit": f"{COMPARATOR_MEMORY_GIB}g",
+            "mem_limit": f"{memory.comparator_gib}g",
             "network_mode": "none",
         }
     return yaml.safe_dump({"services": services}, sort_keys=False)
@@ -163,6 +174,7 @@ def get_values_file_content(
     fc_commit: str,
     literature: bool = False,
     members: Sequence[str] | None = None,
+    memory: SandboxMemory = SandboxMemory(),
 ) -> str:
     """The k8s/Hawk-backend sandbox config: chart-native agent-env values.
 
@@ -205,7 +217,7 @@ def get_values_file_content(
             "command": list(SANDBOX_COMMAND),
             "networkIsolated": True,
             "dnsRecord": True,
-            "resources": resources(AGENT_MEMORY_GIB, AGENT_EPHEMERAL_STORAGE_GIB),
+            "resources": resources(memory.agent_gib, AGENT_EPHEMERAL_STORAGE_GIB),
         }
         services[comparator] = {
             "image": f"{repository}:{get_identifier_for_image('comparator', fc_commit)}",
@@ -214,7 +226,7 @@ def get_values_file_content(
             "networkIsolated": True,
             "dnsRecord": True,
             "resources": resources(
-                COMPARATOR_MEMORY_GIB, COMPARATOR_EPHEMERAL_STORAGE_GIB
+                memory.comparator_gib, COMPARATOR_EPHEMERAL_STORAGE_GIB
             ),
         }
     return yaml.safe_dump({"services": services}, sort_keys=False)
@@ -225,6 +237,7 @@ def get_sandbox_config(
     literature: bool,
     backend: SandboxBackend | None,
     members: Sequence[str] | None = None,
+    memory: SandboxMemory = SandboxMemory(),
 ) -> tuple[SandboxBackend, str]:
     """The Inspect ``sandbox`` spec ``(type, config-file path)`` for a backend
     (``None``: see :func:`resolve_sandbox_backend`).
@@ -244,14 +257,15 @@ def get_sandbox_config(
         / f"fc_{fc_commit[:12]}"
         / variant
         / ("single-agent" if members is None else f"swarm-{len(members)}")
+        / f"mem-{memory.agent_gib}g-{memory.comparator_gib}g"
     )
     directory.mkdir(parents=True, exist_ok=True)
     if backend == "docker":
         path = directory / "compose.yaml"
-        content = get_compose_file_content(fc_commit, literature, members)
+        content = get_compose_file_content(fc_commit, literature, members, memory)
     elif backend == "k8s":
         path = directory / "values.yaml"
-        content = get_values_file_content(fc_commit, literature, members)
+        content = get_values_file_content(fc_commit, literature, members, memory)
     else:
         raise ValueError(
             f"Unknown sandbox_backend {backend!r}; expected 'docker' or 'k8s'."
@@ -340,8 +354,11 @@ def apn_erdos(
     agent_type: AgentType = "react",
     swarm_size: int | None = None,
     sandbox_backend: SandboxBackend | None = None,
+    agent_memory_gib: int = AGENT_MEMORY_GIB,
+    comparator_memory_gib: int = COMPARATOR_MEMORY_GIB,
 ) -> Task:
-    """The Bloom statement selection of Erdős problems."""
+    """The Bloom statement selection of Erdős problems. ``agent_memory_gib``
+    and ``comparator_memory_gib`` are each sandbox's memory limit."""
     name_list = load_subset(ERDOS_DIR, subset) if subset is not None else None
     pin = fc_commit(ERDOS_DIR)
     return Task(
@@ -357,7 +374,11 @@ def apn_erdos(
             SandboxComparator(), swarm=swarm_member_names(swarm_size) is not None
         ),
         sandbox=get_sandbox_config(
-            pin, literature, sandbox_backend, swarm_member_names(swarm_size)
+            pin,
+            literature,
+            sandbox_backend,
+            swarm_member_names(swarm_size),
+            SandboxMemory(agent_memory_gib, comparator_memory_gib),
         ),
     )
 
