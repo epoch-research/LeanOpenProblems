@@ -1,0 +1,59 @@
+# owl run owl/erdos-swarm-32-lazy-comparators.toml --model openai/gpt-6.2-astra --hard-cost-limit N --project NAME -- --sample-id ID
+# erdos-swarm-32-small-provers.toml with every sandbox on an m7i.2xlarge (8 vCPU, 32 GiB), the Comparators
+# too, by the human's decision of 2026-12-06, and each member's Comparator launched only when the member
+# first submits (owl's `launch = "on_first_use"`, launch-on-first-use-p1015), not when the swarm starts. A
+# Comparator never used never costs a machine; measured on Hawk, a flat-32 run checked about 3 proofs during
+# its 72 hours, so for most of a run the swarm pays for its runner and 32 provers alone: about 13.4 USD an
+# hour of machines in us-west-2 (32 x 0.40 + 0.53) instead of 52 (erdos-swarm-32), 39 (-small-provers) or
+# 26 (these sizes with every Comparator up), and 0.40 USD more an hour for each Comparator once launched.
+#
+# The final score still checks every member's sandbox, at once, so it launches every Comparator not launched
+# yet, members that never submitted included: their `Spec.lean` is the sketch written at the start, which the
+# check builds and refuses. Those launches wait their turn in owl's capacity queue and the EC2 pace (about
+# 16 s for 32 machines), then each first check pays its machine's boot and image read before Comparator runs.
+#
+# owl sizes a sandbox from its compose `mem_limit` and refuses one above its machine's memory less 1 GiB, so
+# each sandbox's limit is 31 GiB (32 on Hawk), which owl gives as what the kernel counts less 1 GiB, about
+# 30 GiB; a final check that would have needed the last 2 GiB of Hawk's limit is killed and scores the
+# member's proof as wrong, which the human accepted with the size.
+#
+# A check of the lazy Comparators on dev, a swarm of four on one problem (owl's --hard-cost-limit 120
+# --at-limit stop), after `--`:
+#   -- -T swarm_size=4 --sample-id Erdos74.erdos_74 --time-limit 3600 --cost-limit 100 --retry-attempts 0
+benchmark = "erdos"
+name = "erdos-swarm-32"
+task = "apn/apn_erdos"
+args = [
+  "-T", "subset=bloom_selection",
+  "-T", "agent_type=deep",
+  "-T", "literature=true",
+  "-T", "swarm_size=32",
+  "-T", "agent_memory_gib=31",
+  "-T", "comparator_memory_gib=31",
+  "--time-limit", "259200",
+  "--cost-limit", "9600",
+  "--reasoning-effort", "max",
+  "--max-connections", "64",
+  "--continue-on-fail",
+  "--retry-on-error", "0",
+  "--retry-attempts", "10",
+  "--max-retries", "485",
+]
+
+[tags]
+purpose = "swarms-on-owl"
+arm = "flat-32"
+
+[limits]
+max_groups = 1                         # one swarm (64 sandboxes) at a time
+
+[runner]
+instance_type = "r7i.2xlarge"
+disk_gb = 160
+
+[sandboxes.service."prover-*"]
+instance_type = "m7i.2xlarge"
+
+[sandboxes.service."comparator-prover-*"]
+instance_type = "m7i.2xlarge"
+launch = "on_first_use"
