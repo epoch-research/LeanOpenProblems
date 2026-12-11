@@ -8,5 +8,5 @@ include = ["apn", "LICENSE"]
 # The provider SDKs are locked only in `dev`; benchmarks/models, whose Epoch providers serve owl's runs, in
 # `epoch`.
 groups = ["dev", "epoch"]
-# For the benchmarks repository, which is private.
-secrets = ["GITHUB_TOKEN"]
+# The benchmarks repository is private: owl fetches it at its locked commit with the git of whoever asks for
+# the build and gives it to the build, which holds no GitHub token (owl's git-deps-from-the-asker-p1243).
