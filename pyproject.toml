@@ -32,7 +32,7 @@ apn = "apn._registry"
 [dependency-groups]
 # The benchmarks/models package, for owl's runner (owl.toml installs this group beside `dev`): its Epoch
 # providers serve the run's models (`epoch/…` on Hawk) through owl-inspect's plugin, with their provider
-# workarounds, and it brings google-genai and the providers only it has (alibaba, zhipu). Its `owl` branch
+# workarounds, and it brings google-genai and the providers only it has (alibaba, zhipu). Its `main` branch
 # carries the plugin; uv.lock pins its commit, which `uv lock --upgrade-package benchmarks` moves to the
 # branch's head.
 epoch = ["benchmarks"]
@@ -59,7 +59,7 @@ dev = [
 override-dependencies = ["inspect-ai==0.3.288", "anthropic>=2.0.0", "openai>=3.4.0"]
 
 [tool.uv.sources]
-benchmarks = { git = "https://github.com/epoch-research/benchmarks", branch = "owl" }
+benchmarks = { git = "https://github.com/epoch-research/benchmarks", branch = "main" }
 hawk = { git = "https://github.com/METR/hawk", subdirectory = "hawk", tag = "v3.3.1" }
 
 [tool.mypy]

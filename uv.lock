@@ -238,7 +238,7 @@ dev = [
     { name = "pytest-asyncio", specifier = ">=0.24" },
     { name = "types-pyyaml", specifier = ">=6.0" },
 ]
-epoch = [{ name = "benchmarks", git = "https://github.com/epoch-research/benchmarks?branch=owl" }]
+epoch = [{ name = "benchmarks", git = "https://github.com/epoch-research/benchmarks?branch=main" }]
 
 [[package]]
 name = "ast-serialize"
@@ -289,7 +289,7 @@ wheels = [
 [[package]]
 name = "benchmarks"
 version = "0.1.0"
-source = { git = "https://github.com/epoch-research/benchmarks?branch=owl#509368e8d21090d7bed0433df0bdbf137c3ad29c" }
+source = { git = "https://github.com/epoch-research/benchmarks?branch=main#f6e3730336288db25ae14aef0fd9a96fbde52820" }
 dependencies = [
     { name = "agent-client-protocol" },
     { name = "aioboto3" },
@@ -302,6 +302,7 @@ dependencies = [
     { name = "datasets" },
     { name = "docker" },
     { name = "environs" },
+    { name = "epoch-inspect-kit" },
     { name = "google-genai" },
     { name = "grpcio" },
     { name = "httpx2" },
@@ -624,6 +625,14 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/fb/c7/94f97e6e74482a50b5fc798856b6cc06e8d072ab05a0b74cb5d87bd0d065/environs-14.6.0.tar.gz", hash = "sha256:ed2767588deb503209ffe4dd9bb2b39311c2e4e7e27ce2c64bf62ca83328d068", size = 35563, upload-time = "2026-02-20T04:02:08.869Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/97/a8/c070e1340636acb38d4e6a7e45c46d168a462b48b9b3257e14ca0e5af79b/environs-14.6.0-py3-none-any.whl", hash = "sha256:f8fb3d6c6a55872b0c6db077a28f5a8c7b8984b7c32029613d44cef95cfc0812", size = 17205, upload-time = "2026-02-20T04:02:07.299Z" },
+]
+
+[[package]]
+name = "epoch-inspect-kit"
+version = "0.0.1"
+source = { git = "https://github.com/epoch-research/epoch-inspect-kit-public?rev=3679d5a888d8202d8d07e6247d28180893a7124e#3679d5a888d8202d8d07e6247d28180893a7124e" }
+dependencies = [
+    { name = "inspect-ai" },
 ]
 
 [[package]]
