@@ -10,6 +10,7 @@ from apn.layout import ENTRY_PATH
 from apn.prompts import (
     EXPERIMENTER_NOTE,
     EXPERIMENTER_NOTE_V2,
+    EXPERIMENTER_NOTE_V3,
     RESOURCES_ADVICE,
     SOLVABLE_HINT_ADVICE,
     user_prompt,
@@ -153,6 +154,18 @@ def test_user_prompt_experimenter_note_v2_variant_appends_note_to_standard_promp
     assert EXPERIMENTER_NOTE_V2.startswith("Additional message: ")
     assert EXPERIMENTER_NOTE_V2 != EXPERIMENTER_NOTE
     assert len(EXPERIMENTER_NOTE_V2.split("\n\n")) == 6
+
+
+def test_user_prompt_experimenter_note_v3_variant_appends_note_to_standard_prompt() -> None:
+    standard = user_prompt(PROOF_PATH, token_limit=None, literature=True, util_module=UTIL_MODULE)
+    variant = user_prompt(
+        PROOF_PATH,
+        token_limit=None,
+        literature=True,
+        util_module=UTIL_MODULE,
+        prompt_variant="experimenter_note_v3",
+    )
+    assert variant == standard + "\n" + EXPERIMENTER_NOTE_V3 + "\n"
 
 
 def test_user_prompt_rejects_unknown_variant() -> None:
