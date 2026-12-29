@@ -37,7 +37,7 @@ from inspect_swarm import (
 from apn.checker import Claim, comparator_sandbox_name
 from apn.layout import ENTRY_PATH
 from apn.limits import continue_unless_looping
-from apn.prompts import user_prompt
+from apn.prompts import PromptVariant, user_prompt
 from apn.scorer import claim_store_key
 from apn.tools import bash
 
@@ -233,6 +233,7 @@ def lean_prover(
     literature: bool,
     util_module: str,
     swarm_size: int | None = None,
+    prompt_variant: PromptVariant | None = None,
 ) -> Solver:
     """
     Args:
@@ -246,6 +247,8 @@ def lean_prover(
             negative runs a single agent. Each member works in its own sandbox
             (see ``swarm_member_names``) with its own comparator; the swarm's
             budget is split equally.
+        prompt_variant: Opt-in variant of the prompt (see
+            ``apn.prompts.PromptVariant``); ``None`` is the standard prompt.
     """
 
     async def solve(state: TaskState, generate: Generate) -> TaskState:
@@ -275,7 +278,9 @@ def lean_prover(
             agent = _prover(agent_type, gated)
         state.messages = [
             ChatMessageUser(
-                content=user_prompt(ENTRY_PATH, state.token_limit, literature, util_module),
+                content=user_prompt(
+                    ENTRY_PATH, state.token_limit, literature, util_module, prompt_variant
+                ),
                 source="input",
             )
         ]

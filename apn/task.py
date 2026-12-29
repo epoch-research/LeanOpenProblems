@@ -26,6 +26,7 @@ from apn.dataset import (
     personal_corresp_dataset,
     oeis_dataset,
 )
+from apn.prompts import PromptVariant
 from apn.scorer import proof_scorer
 
 SANDBOX_FILES_DIR = Path(tempfile.gettempdir()) / "leanopenproblems_sandbox"
@@ -356,6 +357,7 @@ def apn_erdos(
     sandbox_backend: SandboxBackend | None = None,
     agent_memory_gib: int = AGENT_MEMORY_GIB,
     comparator_memory_gib: int = COMPARATOR_MEMORY_GIB,
+    prompt_variant: PromptVariant | None = None,
 ) -> Task:
     """The Bloom statement selection of Erdős problems. ``agent_memory_gib``
     and ``comparator_memory_gib`` are each sandbox's memory limit."""
@@ -369,6 +371,7 @@ def apn_erdos(
             agent_type=agent_type,
             swarm_size=swarm_size,
             util_module=fc_profile(pin).util_module,
+            prompt_variant=prompt_variant,
         ),
         scorer=proof_scorer(
             SandboxComparator(), swarm=swarm_member_names(swarm_size) is not None
